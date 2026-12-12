@@ -1,4 +1,4 @@
-/* Duet capture card v3.3. Draws a Todoist-style task card from JSON in #ccd. Code only: no personal data lives here. */
+/* Duet capture card v3.4. Draws a Todoist-style task card from JSON in #ccd. Code only: no personal data lives here. */
 (function () {
   var TC = {berry_red:"#b8255f",red:"#db4035",orange:"#ff9933",yellow:"#fad000",olive_green:"#afb83b",lime_green:"#7ecc49",green:"#299438",mint_green:"#6accbc",teal:"#158fad",sky_blue:"#14aaf5",light_blue:"#96c3eb",blue:"#4073ff",grape:"#884dff",violet:"#af38eb",lavender:"#eb96eb",magenta:"#e05194",salmon:"#ff8d85",charcoal:"#808080",grey:"#b8b8b8",taupe:"#ccac93"};
   var PC = {1:"#de4c4a",2:"#eb8909",3:"#2f7ce0",4:"#9a9a9a"};
@@ -85,10 +85,7 @@
       var bb=el("div","cc-box");var bar=el("div","cc-bar");unset.forEach(function(u){var b=el("button","cc-bb");b.innerHTML=u[2].replace("<svg","<svg style=\"width:18px;height:18px\"");b.appendChild(document.createTextNode(u[1]));b.onclick=function(){toggle(u[0])};bar.appendChild(b);});bb.appendChild(bar);
       unset.forEach(function(u){if(u[0]!=="place")bb.appendChild(editor(u[0]));});host.appendChild(bb);
       var note=el("div","cc-note","Tap any line to change it. A blue ring means you changed my pick.");host.appendChild(note);
-      var ft=el("div","cc-ft");var go=el("button","cc-go","File it");go.onclick=function(){send("File it")};
-      var ib=el("button","cc-sb","Inbox");ib.style.borderColor="#4f46e5";ib.style.color="#a5a0ff";ib.onclick=function(){send("Inbox")};
-      var dr=el("button","cc-sb","Drop");dr.style.borderColor="#de4c4a";dr.style.color="#ff8a88";dr.onclick=function(){send("Drop")};
-      ft.appendChild(go);ft.appendChild(ib);ft.appendChild(dr);host.appendChild(ft);
+      foot();
     }
 
     function dateText(){if(!S.dateVal)return "No date";return niceDate(S.dateVal)+(S.time?" "+niceTime(S.time):"");}
@@ -107,9 +104,15 @@
       var fv=el("span");var fi=el("span");fi.innerHTML=I.flag(PC[S.pri],S.pri<4).replace("<svg","<svg style=\"width:15px;height:15px;vertical-align:-2px;margin-right:6px\"");fv.appendChild(fi);fv.appendChild(document.createTextNode("P"+S.pri));side("pri","Priority",fv);
       var lw=el("div");S.labels.concat(["Captured"]).forEach(function(n){var ch=el("span","cc-chip",n);ch.style.background=mix(lc(n),"#1f1f1f",0.45);ch.style.color=mix(lc(n),"#ffffff",0.55);lw.appendChild(ch);});side("labels","Labels",lw);
       side("reminder","Reminders",S.reminder||"None");side("location","Location",S.location||"None");
-      var ft=el("div","cc-ft");var go=el("button","cc-go","File it");go.onclick=function(){send("File it")};var ib=el("button","cc-sb","Inbox");ib.style.borderColor="#4f46e5";ib.style.color="#a5a0ff";ib.onclick=function(){send("Inbox")};var dr=el("button","cc-sb","Drop");dr.style.borderColor="#de4c4a";dr.style.color="#ff8a88";dr.onclick=function(){send("Drop")};ft.appendChild(go);ft.appendChild(ib);ft.appendChild(dr);host.appendChild(ft);
+      foot();
       host.appendChild(el("div","cc-note","A blue ring means you changed my pick."));
     }
+    function changedList(){var NM={pri:"priority",dateVal:"date",time:"time",rec:"repeat",deadline:"deadline",place:"project",labels:"labels",who:"assignee",reminder:"reminder",location:"location",desc:"description",title:"title"};return Object.keys(O).filter(function(k){return NM[k]&&JSON.stringify(O[k])!==JSON.stringify(S[k])}).map(function(k){return NM[k]});}
+    function foot(){var ch=changedList();if(D.oneTap&&!ch.length){host.appendChild(el("div","cc-note","Looks right? Tap File it, Inbox or Drop just below this card."));return;}
+      var ft=el("div","cc-ft");var go=el("button","cc-go",D.oneTap?"File with my changes":"File it");go.onclick=function(){send("File it")};ft.appendChild(go);
+      var ib=el("button","cc-sb","Inbox");ib.style.borderColor="#4f46e5";ib.style.color="#a5a0ff";ib.onclick=function(){send("Inbox")};ft.appendChild(ib);
+      if(!D.oneTap){var dr=el("button","cc-sb","Drop");dr.style.borderColor="#de4c4a";dr.style.color="#ff8a88";dr.onclick=function(){send("Drop")};ft.appendChild(dr);}
+      host.appendChild(ft);if(D.oneTap)host.appendChild(el("div","cc-note","You changed: "+ch.join(", ")+". These buttons send your version. The buttons below the card would send my original."));}
     function toggle(k){openKey=openKey===k?null:k;render();}
     function set(k,v){S[k]=v;if(k!=="labels"&&k!=="desc"&&k!=="location")openKey=null;render();}
     function editor(k){
@@ -135,7 +138,7 @@
     }
     function send(a){
       var parts=[a,"title: "+S.title,"P"+S.pri,"date: "+(S.dateVal||"none")+(S.time?" "+S.time:"")+(S.rec&&S.rec!=="None"?" repeat: "+S.rec:""),"deadline: "+(S.deadline||"none"),"place: "+S.place,"labels: "+S.labels.concat(["Captured"]).join(", "),"assignee: "+(S.who||"No one"),"reminder: "+(S.reminder||"none"),"location: "+(S.location||"none"),"description: "+(S.desc||"").replace(/\n/g," / ")];
-      var NM={pri:"priority",dateVal:"date",time:"time",rec:"repeat",deadline:"deadline",place:"project",labels:"labels",who:"assignee",reminder:"reminder",location:"location",desc:"description",title:"title"};var changed=Object.keys(O).filter(function(k){return NM[k]&&JSON.stringify(O[k])!==JSON.stringify(S[k])}).map(function(k){return NM[k]});
+      var changed=changedList();
       host.innerHTML="";host.appendChild(el("div","cc-done",a+" sent"+(changed.length?" with your changes to "+changed.join(", "):" as proposed")+"."));
       if(typeof sendPrompt==="function")sendPrompt((D.tag||"Capture card")+" — "+parts.join(" · "));
     }

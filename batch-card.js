@@ -42,7 +42,8 @@ function line(i,held){var t=D.tasks[i],s=S[i],a;
  if(s.act==="apply")a="+"+s.lab+(s.lab!==t.pick?" (changed)":"");else if(s.act==="done")a="Done already"+(t.pick!=="Done already"?" (changed)":"");else a="Skip";
  if(s.pri!==t.pri)a+=" · P"+s.pri;if(s.date)a+=" · date: "+s.date;if(s.note)a+=" · note: "+s.note;
  return (held?"HOLD ":"")+(i+1)+" "+t.title+" ["+t.id+"]: "+a}
-function sendOne(i){S[i].sent=true;S[i].open=false;render();if(typeof sendPrompt==="function")sendPrompt((D.tag||"Batch card")+" — "+line(i,!!S[i].note))}
+var LAST="";function trySend(txt,idx){LAST=txt;var undo=function(){idx.forEach(function(i){S[i].sent=false});FAIL=true;render()};FAIL=false;try{if(typeof sendPrompt!=="function"){undo();return}var r=sendPrompt(txt);if(r&&typeof r.then==="function")r.then(function(v){if(v===false)undo()},undo);else if(r===false)undo()}catch(e){undo()}}var FAIL=false;
+function sendOne(i){S[i].sent=true;S[i].open=false;render();trySend((D.tag||"Batch card")+" — "+line(i,!!S[i].note),[i])}
 function chip(meta,txt,col){var c=el("span","bc-chip",txt);c.style.background=mix(lc(col),"#1f1f1f",0.5);c.style.color=mix(lc(col),"#ffffff",0.55);meta.appendChild(c)}
 function render(){
  host.innerHTML="";host.appendChild(el("div","bc-hd",D.head));var left=0,notes=0;
@@ -86,8 +87,9 @@ function render(){
   var lbl=notes?("Approve "+(left-notes)+" · send "+notes+" with notes"):(left===N?"Approve all "+left:"Approve the other "+left);
   var go=el("button","bc-go",lbl);go.onclick=sendRest;host.appendChild(go);
   host.appendChild(el("div","bc-note","Tap a task to change it. The check on the right approves just that one. A task with a note waits for my reply. A blue ring means you changed my pick."))}
- else host.appendChild(el("div","bc-note","All "+N+" sent."))}
-function sendRest(){var L=[];S.forEach(function(s,i){if(!s.sent){L.push(line(i,!!s.note));s.sent=true;s.open=false}});if(G)L.push("General: "+G);render();if(L.length&&typeof sendPrompt==="function")sendPrompt((D.tag||"Batch card")+" — "+L.join(" | "))}
+ else{host.appendChild(el("div","bc-note","All "+N+" sent. If my reply doesn't show your changes, tap Send again."));var ag=el("button","bc-go","Send again");ag.onclick=function(){if(LAST)trySend(LAST,[])};host.appendChild(ag)}
+ if(FAIL)host.appendChild(el("div","bc-note","That send didn't go through. Your rows are open again; wait for my reply, then send."))}
+function sendRest(){var L=[],idx=[];S.forEach(function(s,i){if(!s.sent){L.push(line(i,!!s.note));idx.push(i);s.sent=true;s.open=false}});if(G)L.push("General: "+G);render();if(L.length)trySend((D.tag||"Batch card")+" — "+L.join(" | "),idx)}
 render()}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
 setTimeout(start,50);

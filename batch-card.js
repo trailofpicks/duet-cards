@@ -1,4 +1,4 @@
-/* Duet batch card v1. Draws Todoist-style task rows from JSON in #bcd for batch review. Code only: no personal data lives here. */
+/* Duet batch card v1.2. Draws Todoist-style task rows from JSON in #bcd for batch review. Code only: no personal data lives here. */
 (function(){
 var TC={berry_red:"#b8255f",red:"#db4035",orange:"#ff9933",yellow:"#fad000",olive_green:"#afb83b",lime_green:"#7ecc49",green:"#299438",mint_green:"#6accbc",teal:"#158fad",sky_blue:"#14aaf5",light_blue:"#96c3eb",blue:"#4073ff",grape:"#884dff",violet:"#af38eb",lavender:"#eb96eb",magenta:"#e05194",salmon:"#ff8d85",charcoal:"#808080",grey:"#b8b8b8",taupe:"#ccac93"};
 var PC={1:"#de4c4a",2:"#eb8909",3:"#2f7ce0",4:"#9a9a9a"};
@@ -16,8 +16,8 @@ function dcol(s){var n=Math.round((pd(s)-today())/864e5);if(n<0)return "#ff7066"
 var CSS="#bc{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#f2f2f2;background:#1f1f1f}#bc *{box-sizing:border-box}#bc button{font-family:inherit}"
 +".bc-hd{font-size:15px;color:#cfcfcf;padding:4px 6px 10px;font-weight:600}.bc-box{background:#282828;border-radius:12px;margin-bottom:6px}.bc-dim{opacity:.5}.bc-held{box-shadow:inset 3px 0 0 #eab308}"
 +".bc-top{display:flex;align-items:center}.bc-row{all:unset;cursor:pointer;display:flex;gap:12px;align-items:flex-start;flex:1;min-width:0;padding:12px 6px 12px 14px}"
-+".bc-ok{all:unset;cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center;width:52px;height:52px;margin-right:10px;border-radius:50%;border:2.5px solid #16a34a;color:#4ade80}.bc-ok svg{width:30px;height:30px}"
-+".bc-ok.nt{border-color:#eab308;color:#facc15;font-size:14px;font-weight:700}.bc-okd{flex:none;margin-right:14px;font-size:12px;color:#4ade80;font-weight:600}"
++".bc-ok{all:unset;cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:50%;border:2.5px solid #16a34a;color:#4ade80}.bc-ok svg{width:30px;height:30px}"
++".bc-ok.nt{border-color:#eab308;color:#facc15;font-size:14px;font-weight:700}.bc-side{flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;margin-right:10px;padding:8px 0}.bc-bc{all:unset;cursor:pointer;font-size:12px;font-weight:600;padding:5px 9px;border-radius:999px;border:1.5px solid #25b84c;color:#4ade80;white-space:nowrap}.bc-bc.on{background:#25b84c;color:#fff}.bc-okd{flex:none;margin-right:14px;font-size:12px;color:#4ade80;font-weight:600}"
 +".bc-ck{width:20px;height:20px;border-radius:50%;border:2.5px solid;flex:none;margin-top:2px;font-size:12px;text-align:center;line-height:16px;color:#fff}.bc-body{flex:1;min-width:0}"
 +".bc-ti{font-size:16px;color:#fff;line-height:1.3;word-break:break-word}.bc-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;font-size:13px}"
 +".bc-chip{padding:2px 10px;border-radius:999px;font-size:12.5px}.bc-new{font-weight:700}.bc-chg{outline:2px solid #2563eb;outline-offset:1px;border-radius:999px}"
@@ -65,7 +65,9 @@ function render(){
   var pl=el("div","bc-pl");var h=el("b",null,"# ");h.style.color=hex(lc(t.place.split(" - ")[0]));pl.appendChild(h);pl.appendChild(document.createTextNode(t.place));body.appendChild(pl);
   row.appendChild(body);if(!s.sent)row.onclick=function(){s.open=!s.open;render()};top.appendChild(row);
   if(s.sent){top.appendChild(el("span","bc-okd",s.note?"Sent to me":"Sent"))}
-  else{var ok=el("button","bc-ok"+(s.note?" nt":""));if(s.note)ok.textContent="Send";else ok.innerHTML=CHK;ok.setAttribute("aria-label",s.note?"Send this task with your note":"Approve this task");ok.onclick=function(){sendOne(i)};top.appendChild(ok)}
+  else{var side=el("div","bc-side");var ok=el("button","bc-ok"+(s.note?" nt":""));if(s.note)ok.textContent="Send";else ok.innerHTML=CHK;ok.setAttribute("aria-label",s.note?"Send this task with your note":"Approve this task");ok.onclick=function(){sendOne(i)};side.appendChild(ok);
+   if(t.due&&pd(t.due)<today()&&s.act!=="done"){var tdy=addD(0),on=s.date===tdy;var bcb=el("button","bc-bc"+(on?" on":""),on?"✓ Today":"Bring current");bcb.setAttribute("aria-label","Move this task's date to today");bcb.onclick=function(){s.date=on?null:tdy;render()};side.appendChild(bcb)}
+   top.appendChild(side)}
   box.appendChild(top);
   if(s.open&&!s.sent){var ed=el("div","bc-ed");if(t.why)ed.appendChild(el("div","bc-why",t.why));
    ed.appendChild(el("div","bc-lb","Matrix label"));var ps=el("div","bc-ps");
@@ -86,7 +88,7 @@ function render(){
  if(left){var gn=el("input","bc-in");gn.placeholder="Note on how I'm judging these (optional)";gn.value=G;gn.oninput=function(){G=gn.value};host.appendChild(gn);
   var lbl=notes?("Approve "+(left-notes)+" · send "+notes+" with notes"):(left===N?"Approve all "+left:"Approve the other "+left);
   var go=el("button","bc-go",lbl);go.onclick=sendRest;host.appendChild(go);
-  host.appendChild(el("div","bc-note","Tap a task to change it. The check on the right approves just that one. A task with a note waits for my reply. A blue ring means you changed my pick."))}
+  host.appendChild(el("div","bc-note","Tap a task to change it. Bring current moves an overdue task to today; then the check approves just that one. A task with a note waits for my reply. A blue ring means you changed my pick."))}
  else{host.appendChild(el("div","bc-note","All "+N+" sent. If my reply doesn't show your changes, tap Send again."));var ag=el("button","bc-go","Send again");ag.onclick=function(){if(LAST)trySend(LAST,[])};host.appendChild(ag)}
  if(FAIL)host.appendChild(el("div","bc-note","That send didn't go through. Your rows are open again; wait for my reply, then send."))}
 function sendRest(){var L=[],idx=[];S.forEach(function(s,i){if(!s.sent){L.push(line(i,!!s.note));idx.push(i);s.sent=true;s.open=false}});if(G)L.push("General: "+G);render();if(L.length)trySend((D.tag||"Batch card")+" — "+L.join(" | "),idx)}

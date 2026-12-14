@@ -1,4 +1,4 @@
-/* Duet batch card v1.3. Draws Todoist-style task rows from JSON in #bcd for batch review. Code only: no personal data lives here. */
+/* Duet batch card v1.4. Draws Todoist-style task rows from JSON in #bcd for batch review. Code only: no personal data lives here. */
 (function(){
 var TC={berry_red:"#b8255f",red:"#db4035",orange:"#ff9933",yellow:"#fad000",olive_green:"#afb83b",lime_green:"#7ecc49",green:"#299438",mint_green:"#6accbc",teal:"#158fad",sky_blue:"#14aaf5",light_blue:"#96c3eb",blue:"#4073ff",grape:"#884dff",violet:"#af38eb",lavender:"#eb96eb",magenta:"#e05194",salmon:"#ff8d85",charcoal:"#808080",grey:"#b8b8b8",taupe:"#ccac93"};
 var PC={1:"#de4c4a",2:"#eb8909",3:"#2f7ce0",4:"#9a9a9a"};
@@ -64,7 +64,7 @@ function render(){
   var pl=el("div","bc-pl");var h=el("b",null,"# ");h.style.color=hex(lc(t.place.split(" - ")[0]));pl.appendChild(h);pl.appendChild(document.createTextNode(t.place));body.appendChild(pl);
   row.appendChild(body);if(!s.sent)row.onclick=function(){s.open=!s.open;render()};top.appendChild(row);
   if(s.sent){top.appendChild(el("span","bc-okd",s.note?"Sent to me":"Sent"))}
-  else{var side=el("div","bc-side");var ok=el("button","bc-ok"+(s.note?" nt":(s.ok?" on":"")));if(s.note)ok.textContent="Note";else ok.innerHTML=CHK;ok.setAttribute("aria-label",s.note?"This task goes with your note":(s.ok?"Checked; tap to uncheck":"Check this task as good"));ok.onclick=function(){if(!s.note){s.ok=!s.ok;render()}};side.appendChild(ok);
+  else{var side=el("div","bc-side");var ok=el("button","bc-ok"+(s.note?" nt":(s.ok?" on":"")));if(s.note)ok.textContent="Note";else ok.innerHTML=CHK;ok.setAttribute("aria-label",s.note?"This task goes with your note":(s.ok?"Checked; tap to uncheck":"Check this task as good"));if(s.ok&&!s.note){ok.style.setProperty("background","#16a34a","important");ok.style.setProperty("color","#ffffff","important");ok.style.setProperty("border-color","#16a34a","important");box.style.setProperty("box-shadow","inset 0 0 0 2px #16a34a","important")}ok.onclick=function(){if(!s.note){s.ok=!s.ok;render()}};side.appendChild(ok);if(s.ok&&!s.note){var gl=el("span",null,"Good");gl.style.cssText="font-size:12px;font-weight:700;color:#4ade80";side.appendChild(gl)}
    if(t.due&&pd(t.due)<today()&&s.act!=="done"){var tdy=addD(0),on=s.date===tdy;var bcb=el("button","bc-bc"+(on?" on":""),on?"✓ Today":"Bring current");bcb.setAttribute("aria-label","Move this task's date to today");bcb.onclick=function(){s.date=on?null:tdy;render()};side.appendChild(bcb)}
    top.appendChild(side)}
   box.appendChild(top);

@@ -1,4 +1,4 @@
-/* Duet batch card v1.4. Draws Todoist-style task rows from JSON in #bcd for batch review. Code only: no personal data lives here. */
+/* Duet batch card v1.5. Draws Todoist-style task rows from JSON in #bcd for batch review. Code only: no personal data lives here. */
 (function(){
 var TC={berry_red:"#b8255f",red:"#db4035",orange:"#ff9933",yellow:"#fad000",olive_green:"#afb83b",lime_green:"#7ecc49",green:"#299438",mint_green:"#6accbc",teal:"#158fad",sky_blue:"#14aaf5",light_blue:"#96c3eb",blue:"#4073ff",grape:"#884dff",violet:"#af38eb",lavender:"#eb96eb",magenta:"#e05194",salmon:"#ff8d85",charcoal:"#808080",grey:"#b8b8b8",taupe:"#ccac93"};
 var PC={1:"#de4c4a",2:"#eb8909",3:"#2f7ce0",4:"#9a9a9a"};
@@ -36,11 +36,11 @@ var D=JSON.parse(src.textContent);var G="";
 var st=document.createElement("style");st.textContent=CSS;document.head.appendChild(st);
 var C=D.colors||{};function lc(n){return C[n]||"charcoal"}
 var N=D.tasks.length;
-var S=D.tasks.map(function(t){var dn=t.pick==="Done already";return {act:dn?"done":"apply",lab:dn?null:t.pick,pri:t.pri,date:null,note:"",open:false,sent:false,ok:false}});
+var S=D.tasks.map(function(t){var dn=t.pick==="Done already";return {act:dn?"done":"apply",lab:dn?null:t.pick,pri:t.pri,date:null,note:"",open:false,sent:false,ok:false,who:(t.whoPick!=null?t.whoPick:(t.who||""))}});
 function dlabel(s){return s==="postpone"?"Postponed to next repeat":niceDate(s)}
 function line(i,held){var t=D.tasks[i],s=S[i],a;
  if(s.act==="apply")a="+"+s.lab+(s.lab!==t.pick?" (changed)":"");else if(s.act==="done")a="Done already"+(t.pick!=="Done already"?" (changed)":"");else a="Skip";
- if(s.pri!==t.pri)a+=" · P"+s.pri;if(s.date)a+=" · date: "+s.date;if(s.note)a+=" · note: "+s.note;
+ if(s.pri!==t.pri)a+=" · P"+s.pri;if(s.date)a+=" · date: "+s.date;if(s.who!==(t.who||""))a+=" · who: "+(s.who||"nobody");if(s.note)a+=" · note: "+s.note;
  return (held?"HOLD ":"")+(i+1)+" "+t.title+" ["+t.id+"]: "+a}
 var LAST="";function trySend(txt,idx){LAST=txt;var undo=function(){idx.forEach(function(i){S[i].sent=false});FAIL=true;render()};FAIL=false;try{if(typeof sendPrompt!=="function"){undo();return}var r=sendPrompt(txt);if(r&&typeof r.then==="function")r.then(function(v){if(v===false)undo()},undo);else if(r===false)undo()}catch(e){undo()}}var FAIL=false;
 function chip(meta,txt,col){var c=el("span","bc-chip",txt);c.style.background=mix(lc(col),"#1f1f1f",0.5);c.style.color=mix(lc(col),"#ffffff",0.55);meta.appendChild(c)}
@@ -59,6 +59,7 @@ function render(){
   if(s.act==="skip")meta.appendChild(el("span","bc-tag","Skip"));
   if(s.act==="done")meta.appendChild(el("span","bc-tag"+(t.pick!=="Done already"?" bc-chg":""),"Done already"));
   if(s.pri!==t.pri)meta.appendChild(el("span","bc-tag bc-chg","P"+s.pri));
+  if(s.who||t.who){var wc=s.who!==(t.who||"");meta.appendChild(el("span","bc-tag"+(wc?" bc-chg":""),"👤 "+(s.who||"Nobody")+(wc&&t.who?" (was "+t.who+")":"")))}
   if(s.note&&!s.sent)meta.appendChild(el("span","bc-tag","Note, waits for me"));
   body.appendChild(meta);
   var pl=el("div","bc-pl");var h=el("b",null,"# ");h.style.color=hex(lc(t.place.split(" - ")[0]));pl.appendChild(h);pl.appendChild(document.createTextNode(t.place));body.appendChild(pl);
@@ -77,6 +78,8 @@ function render(){
    var custom=s.date&&s.date!=="postpone"&&DO.every(function(o){return o[0]!==s.date});
    var pk=el("label","bc-pk"+(custom?" on":""));pk.innerHTML=CAL;pk.appendChild(el("span",null,custom?niceDate(s.date):"Pick a date"));
    var di=el("input");di.type="date";di.setAttribute("aria-label","Pick a date");di.value=custom?s.date:"";di.onchange=function(){if(di.value){s.date=di.value;render()}};di.onclick=function(){try{di.showPicker&&di.showPicker()}catch(e){}};pk.appendChild(di);dr.appendChild(pk);ed.appendChild(dr);
+   ed.appendChild(el("div","bc-lb","Who"+(t.who?" (now: "+t.who+")":" (now: nobody)")));var wr=el("div","bc-ps");
+   ["Me","Kasey",""].forEach(function(w){var on=s.who===w;var b=el("button","bc-p"+(on?" on":""),w||"Nobody");if(on)b.style.background="#2f7ce0";b.onclick=function(){s.who=w;render()};wr.appendChild(b)});ed.appendChild(wr);
    ed.appendChild(el("div","bc-lb","Priority"));var pp=el("div","bc-ps");
    [1,2,3,4].forEach(function(p){var on=s.pri===p;var b=el("button","bc-p"+(on?" on":""),"P"+p);b.style.borderColor=PC[p];if(on)b.style.background=PC[p];else b.style.color=PC[p];b.onclick=function(){s.pri=p;render()};pp.appendChild(b)});ed.appendChild(pp);
    ed.appendChild(el("div","bc-lb","Or"));var ap=el("div","bc-ps");
